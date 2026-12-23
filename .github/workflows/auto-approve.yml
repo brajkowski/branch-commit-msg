@@ -7,13 +7,15 @@ permissions: {}
 jobs:
   auto-approve:
     runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
     # Both checks are needed: the PR was opened by Dependabot, and Dependabot
     # (not someone pushing to its branch) triggered this run.
     if: >-
       github.event.pull_request.user.login == 'dependabot[bot]' &&
       github.actor == 'dependabot[bot]'
     steps:
-      - uses: hmarr/auto-approve-action@f0939ea97e9205ef24d872e76833fa908a770363 # v4.0.0
-        with:
-          # Must be stored as a Dependabot secret, not only an Actions secret.
-          github-token: ${{ secrets.AUTO_APPROVE_TOKEN }}
+      - run: gh pr review --approve "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

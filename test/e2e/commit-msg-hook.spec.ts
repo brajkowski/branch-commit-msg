@@ -35,6 +35,86 @@ describe("commit-msg-hook", () => {
 
   const configCases = [
     {
+      branch: "A",
+      originalMessage: "message",
+      expectedMessage: "%b01 | upper/A: message",
+      config: {
+        extractPattern: "(A)",
+        extractPatternMatchCase: true,
+        commitMsgFormat: "%b01 | upper/%b1: %m",
+      },
+    },
+    {
+      branch: "literal-$&",
+      originalMessage: "message $&",
+      expectedMessage: "literal-$&: message $&",
+      config: {
+        extractPattern: ".*",
+        extractPatternMatchCase: true,
+        commitMsgFormat: "%b0: %m",
+      },
+    },
+    {
+      branch: "ABC",
+      originalMessage: "message",
+      expectedMessage: "ABC: message",
+      config: {
+        extractPattern: "(ABC)(-[0-9]+)?",
+        extractPatternMatchCase: true,
+        commitMsgFormat: "%b2 | upper%b1: %m",
+      },
+    },
+    {
+      branch: "abcdefghij",
+      originalMessage: "message",
+      expectedMessage: "j/a: message",
+      config: {
+        extractPattern: "(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)",
+        extractPatternMatchCase: true,
+        commitMsgFormat: "%b10/%b1: %m",
+      },
+    },
+    {
+      branch: "x%m",
+      originalMessage: "message",
+      expectedMessage: "x%m: message",
+      config: {
+        extractPattern: ".*",
+        extractPatternMatchCase: true,
+        commitMsgFormat: "%b0: %m",
+      },
+    },
+    {
+      branch: "A",
+      originalMessage: "message",
+      expectedMessage: "A/A: message",
+      config: {
+        extractPattern: "(A)",
+        extractPatternMatchCase: true,
+        commitMsgFormat: "%b1/%b1: %m",
+      },
+    },
+    {
+      branch: "A",
+      originalMessage: "message",
+      expectedMessage: "%b10/A: message",
+      config: {
+        extractPattern: "(A)",
+        extractPatternMatchCase: true,
+        commitMsgFormat: "%b10/%b1: %m",
+      },
+    },
+    {
+      branch: "topic",
+      originalMessage: "raw $&",
+      expectedMessage: "topic/raw $&/raw $&",
+      config: {
+        extractPattern: ".*",
+        extractPatternMatchCase: true,
+        commitMsgFormat: "%b0/%m/%m",
+      },
+    },
+    {
       branch: "branch",
       originalMessage: "message",
       expectedMessage: "message",

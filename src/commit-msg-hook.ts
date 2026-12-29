@@ -9,6 +9,35 @@ enum RegExpFlag {
   IGNORE_CASE = "i",
 }
 
+/** Expand tokens from the template only, never from inserted values. */
+function formatCommitSubject(
+  format: string,
+  branchMatches: RegExpMatchArray,
+  commitSubject: string,
+): string {
+  return format.replace(
+    /%(?:b(\d+)|m)(?: \| (upper|lower))?/g,
+    (token, branchIndex: string | undefined, casing: string | undefined) => {
+      let detail = commitSubject;
+      if (branchIndex !== undefined) {
+        const index = Number(branchIndex);
+        // Keep references to non-existent capture groups unchanged.
+        if (String(index) !== branchIndex || index >= branchMatches.length) {
+          return token;
+        }
+        detail = branchMatches[index] ?? "";
+      }
+      if (casing === "upper") {
+        return detail.toUpperCase();
+      }
+      if (casing === "lower") {
+        return detail.toLowerCase();
+      }
+      return detail;
+    },
+  );
+}
+
 /**
  * Prevent commit subjects that are already in the proper format
  * from being formatted again which would duplicate any matched
@@ -26,16 +55,10 @@ function dedupeCurrentCommitSubject(
   commitMsgFormat: string,
   branchMatches: RegExpMatchArray,
 ): string {
-  const appliedFormatting = branchMatches.reduce(
-    (msg, branchDetail, index) =>
-      msg
-        .replace(`%b${index} | upper`, branchDetail.toUpperCase())
-        .replace(`%b${index} | lower`, branchDetail.toLowerCase())
-        .replace(`%b${index}`, branchDetail),
-    commitMsgFormat
-      .replace("%m | upper", "")
-      .replace("%m | lower", "")
-      .replace("%m", ""),
+  const appliedFormatting = formatCommitSubject(
+    commitMsgFormat,
+    branchMatches,
+    "",
   );
   return currentCommitSubject.replace(
     new RegExp(escapeStringRegexp(appliedFormatting), RegExpFlag.IGNORE_CASE),
@@ -81,18 +104,11 @@ const currentCommitSubjectDeduped = dedupeCurrentCommitSubject(
   branchMatches,
 );
 
-const newCommitSubject = branchMatches
-  .reduce(
-    (msg, branchDetail, index) =>
-      msg
-        .replace(`%b${index} | upper`, branchDetail.toUpperCase())
-        .replace(`%b${index} | lower`, branchDetail.toLowerCase())
-        .replace(`%b${index}`, branchDetail),
-    hookConfig.commitMsgFormat,
-  )
-  .replace("%m | upper", currentCommitSubjectDeduped.toUpperCase())
-  .replace("%m | lower", currentCommitSubjectDeduped.toLowerCase())
-  .replace("%m", currentCommitSubjectDeduped);
+const newCommitSubject = formatCommitSubject(
+  hookConfig.commitMsgFormat,
+  branchMatches,
+  currentCommitSubjectDeduped,
+);
 commitMsgFileLines[0] = newCommitSubject;
 
 writeFileSync(commitMsgFilePath, commitMsgFileLines.join("\n"));
